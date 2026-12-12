@@ -29,7 +29,7 @@ jobs:
     name: ${{ matrix.script }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           submodules: recursive
           fetch-depth: 0
@@ -40,28 +40,142 @@ jobs:
 
   package:
     needs: [verify]
-    runs-on: ubuntu-26.04
+    runs-on: ${{ matrix.runner }}
 
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: amd64
+            runner: ubuntu-26.04
+
+          - target: arm64
+            runner: ubuntu-26.04-arm
+
+          # 32-bit ARM is built under qemu-user (hosted ARM runners can't run AArch32).
+          # Debian 12 and 13 need separate packages because of the time_t ABI change.
+          - target: armhf-bookworm
+            runner: ubuntu-26.04
+
+          - target: armhf-trixie
+            runner: ubuntu-26.04
+
+    name: package/${{ matrix.target }}
     steps:
     - name: Checkout
-      uses: actions/checkout@v4
+      uses: actions/checkout@v7
       with:
         submodules: recursive
         fetch-depth: 0
 
+    - name: Set up QEMU
+      if: startsWith(matrix.target, 'armhf')
+      uses: docker/setup-qemu-action@v4
+      with:
+        platforms: arm
+
+    - name: Build deb packages
+      run: scripts/make_deb.sh build ${{ matrix.target }}
+
+    - name: Upload deb packages
+      uses: actions/upload-artifact@v7
+      with:
+        name: deb-${{ matrix.target }}
+        path: dist/*.deb
+        if-no-files-found: error
+
+  check:
+    needs: [package]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+
+    strategy:
+      fail-fast: false
+      matrix:
+        target:
+          - amd64
+          - arm64
+        image:
+          - debian:oldstable
+          - debian:stable
+          - ubuntu:22.04
+          - ubuntu:24.04
+          - ubuntu:26.04
+        # extend [target * image] combinations above
+        include:
+          - target: amd64
+            arch: amd64
+            platform: linux/amd64
+            runner: ubuntu-26.04
+
+          - target: arm64
+            arch: arm64
+            platform: linux/arm64
+            runner: ubuntu-26.04-arm
+
+          # standalone combinations, armhf packages are distro-specific
+          - target: armhf-bookworm
+            image: debian:bookworm
+            arch: armhf
+            platform: linux/arm/v7
+            runner: ubuntu-26.04
+
+          - target: armhf-trixie
+            image: debian:trixie
+            arch: armhf
+            platform: linux/arm/v7
+            runner: ubuntu-26.04
+
+    name: check/${{ matrix.target }}/${{ matrix.image }}
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v7
+      with:
+        sparse-checkout: scripts/ci_checks
+
+    - name: Set up QEMU
+      if: startsWith(matrix.target, 'armhf')
+      uses: docker/setup-qemu-action@v4
+      with:
+        platforms: arm
+
+    - name: Download deb packages
+      uses: actions/download-artifact@v8
+      with:
+        name: deb-${{ matrix.target }}
+        path: dist
+
+    - name: Check deb packages
+      run: |
+        docker run --rm -t --pull always \
+          --platform ${{ matrix.platform }} \
+          -v "$PWD/dist:/roc-toolkit:ro" \
+          -v "$PWD/scripts/ci_checks/linux-checks/check-deb.sh:/check-deb.sh:ro" \
+          -u 0:0 \
+          -e HOME=/tmp \
+          -e REF_FILE=/tmp/roc-cmp/data/ref.wav \
+          -e DEBIAN_FRONTEND=noninteractive \
+          ${{ matrix.image }} /check-deb.sh ${{ matrix.arch }}
+
+  publish:
+    needs: [check]
+    runs-on: ubuntu-26.04
+
+    steps:
     - name: Detect version
       id: ver
       run: |
         echo "GIT_TAG=${GITHUB_REF#refs/*/}" >> $GITHUB_OUTPUT
 
-    - name: Build deb packages
-      run: scripts/make_deb.sh build
-
-    - name: Check deb packages
-      run: scripts/make_deb.sh check
+    - name: Download deb packages
+      uses: actions/download-artifact@v8
+      with:
+        pattern: deb-*
+        path: dist
+        merge-multiple: true
 
     - name: Publish release
-      uses: softprops/action-gh-release@v2
+      uses: softprops/action-gh-release@v3
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       with:

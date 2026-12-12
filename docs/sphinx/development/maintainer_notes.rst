@@ -122,3 +122,75 @@ Create and push tag:
 When CI passes, go to `releases page <https://github.com/roc-streaming/roc-toolkit/releases>`_, add links to changelog and milestone to release description, and publish release.
 
 Post announcement to matrix and, in case of big releases, to the mailing list.
+
+Maintaining Docker images
+=========================
+
+Docker images used on CI are hosted in the `dockerfiles repo <https://github.com/roc-streaming/dockerfiles>`_. See :doc:`/development/continuous_integration` for the list of images, ``images.csv`` format, and basic ``make.py`` usage.
+
+How images are built on CI
+--------------------------
+
+Images are built by `GitHub Actions <https://github.com/roc-streaming/dockerfiles/blob/main/.github/workflows/build.yml>`_ in the dockerfiles repo. The workflow runs on pull requests, on pushes to ``main``, monthly by schedule, and can be started manually.
+
+Images are pushed to Docker Hub only on pushes to ``main`` in ``roc-streaming`` organization. Pull requests and forks only check that images can be built.
+
+The workflow has the following jobs:
+
+* ``x86/<image>:<tag>`` -- builds Linux images for x86_64 only, including all ``toolchain-*`` images, which contain x86_64 compiler binaries. Images are pushed with plain tags, e.g. ``rocstreaming/env-fedora:latest``.
+
+* ``multiarch/<image>:<version>`` -- builds Linux images for both x86_64 and ARM64 on a single x86_64 runner (ARM64 is built under QEMU emulation) and pushes them as multi-arch images, e.g. ``rocstreaming/env-debian:trixie``. Docker then pulls the variant matching the host. Currently these are ``env-debian`` and ``env-ubuntu:24.04`` and later.
+
+* ``windows/<image>`` -- builds Windows images (rows with ``windows`` in the last column of ``images.csv``) on Windows runner using ``make.py``.
+
+Linux jobs use ``docker/build-push-action`` and keep build cache in GitHub Actions cache (``type=gha``), separately for each image and tag. The organization allows only actions owned by GitHub or roc-streaming, so these jobs use roc-streaming forks of the ``docker/*`` actions. Forks must have the upstream version tags (``v4``, ``v7``) copied to them; to upgrade, fetch tags from the ``docker`` upstream repo and push them to the fork.
+
+Each Linux job builds one entry from its matrix. The entry defines image name, tag (or directory name, which is used as tag), dockerfile, build arguments, and whether the image should be also tagged as ``latest``. Note that Linux tags and arguments are defined in ``build.yml``, and ``images.csv`` is used only for local builds and for Windows images, so they should be kept in sync.
+
+To add an image or tag to CI, add a matrix entry to ``x86`` job, or to ``multiarch`` job if it should also be built for ARM64. Also add it to ``images.csv``.
+
+Docker Hub credentials are stored in ``DOCKER_USER`` and ``DOCKER_PASSWORD`` repository secrets.
+
+Building images locally
+-----------------------
+
+Use ``make.py`` from the root of the dockerfiles repo. Arguments are image names, optionally with a tag:
+
+.. code::
+
+   ./make.py env-fedora toolchain-aarch64-linux-gnu:gcc-14.2
+
+Print docker commands without running them:
+
+.. code::
+
+   ./make.py -n toolchain-mips-openwrt-linux-atheros
+
+Build from scratch, without docker cache, and without re-pulling base image:
+
+.. code::
+
+   ./make.py --no-cache --no-pull env-ubuntu:24.04
+
+Build ARM64 variant of a multi-arch image. On ARM64 host, it is built natively; on x86_64 host, it is built under QEMU emulation (requires ``qemu-user-static`` and ``binfmt-support``, and is slow):
+
+.. code::
+
+   DOCKER_DEFAULT_PLATFORM=linux/arm64 ./make.py env-debian:trixie
+
+Note that ``toolchain-*`` images contain x86_64 compiler binaries and should be built only for amd64.
+
+After building, check the image by running roc-toolkit CI script with it, from roc-toolkit directory:
+
+.. code::
+
+   scripts/ci_checks/docker.sh rocstreaming/toolchain-aarch64-linux-gnu:gcc-14.2 \
+       scripts/ci_checks/linux-arm/aarch64-linux-gnu-gcc-14.2.sh
+
+To publish images manually (requires ``docker login`` with access to ``rocstreaming`` organization), add ``--push``:
+
+.. code::
+
+   ./make.py --push env-fedora
+
+Note that this pushes a single-platform image under the plain tag, replacing the multi-arch image published by CI, if there is one. Prefer letting CI publish images.
