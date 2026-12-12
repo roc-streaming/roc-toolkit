@@ -36,40 +36,81 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - script: linux-x86_64/ubuntu-26.04
+          - script: linux-native/ubuntu-26.04
             image: rocstreaming/env-ubuntu:26.04
 
-          - script: linux-x86_64/ubuntu-24.04
+          - script: linux-native/ubuntu-24.04
             image: rocstreaming/env-ubuntu:24.04
 
-          - script: linux-x86_64/ubuntu-22.04
+          - script: linux-native/ubuntu-22.04
             image: rocstreaming/env-ubuntu:22.04
 
-          - script: linux-x86_64/ubuntu-20.04
+          - script: linux-native/ubuntu-20.04
             image: rocstreaming/env-ubuntu:20.04
 
-          - script: linux-x86_64/ubuntu-18.04
+          - script: linux-native/ubuntu-18.04
             image: rocstreaming/env-ubuntu:18.04
 
-          - script: linux-x86_64/ubuntu-16.04
+          - script: linux-native/ubuntu-16.04
             image: rocstreaming/env-ubuntu:16.04
 
-          - script: linux-x86_64/debian
-            image: rocstreaming/env-debian
+          - script: linux-native/debian-trixie
+            image: rocstreaming/env-debian:trixie
 
-          - script: linux-x86_64/fedora
+          - script: linux-native/debian-bookworm
+            image: rocstreaming/env-debian:bookworm
+
+          - script: linux-native/fedora
             image: rocstreaming/env-fedora
 
-          - script: linux-x86_64/opensuse
+          - script: linux-native/opensuse
             image: rocstreaming/env-opensuse
 
-          - script: linux-x86_64/archlinux
+          - script: linux-native/archlinux
             image: rocstreaming/env-archlinux
 
-          - script: linux-x86_64/alpine
+          - script: linux-native/alpine
             image: rocstreaming/env-alpine
 
-    name: ${{ matrix.script }}
+    name: x86_64/${{ matrix.script }}
+    steps:
+      - name: Pull docker image
+        run: docker pull ${{ matrix.image }}
+
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          submodules: recursive
+
+      - name: Build and test
+        run: |
+          scripts/ci_checks/docker.sh ${{ matrix.image }} scripts/ci_checks/${{ matrix.script }}.sh
+
+      - name: Handle failure
+        if: failure()
+        run: |
+          scripts/ci_checks/failure.sh
+
+  linux-arm64:
+    runs-on: ubuntu-26.04-arm
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - script: linux-native/ubuntu-26.04
+            image: rocstreaming/env-ubuntu:26.04
+
+          - script: linux-native/ubuntu-24.04
+            image: rocstreaming/env-ubuntu:24.04
+
+          - script: linux-native/debian-trixie
+            image: rocstreaming/env-debian:trixie
+
+          - script: linux-native/debian-bookworm
+            image: rocstreaming/env-debian:bookworm
+
+    name: arm64/${{ matrix.script }}
     steps:
       - name: Pull docker image
         run: docker pull ${{ matrix.image }}
@@ -98,23 +139,8 @@ jobs:
           - script: linux-arm/aarch64-linux-gnu-gcc-14.2
             image: rocstreaming/toolchain-aarch64-linux-gnu:gcc-14.2
 
-          - script: linux-arm/aarch64-linux-gnu-gcc-10.3
-            image: rocstreaming/toolchain-aarch64-linux-gnu:gcc-10.3
-
-          - script: linux-arm/aarch64-linux-gnu-gcc-7.4
-            image: rocstreaming/toolchain-aarch64-linux-gnu:gcc-7.4
-
           - script: linux-arm/arm-linux-gnueabihf-gcc-14.2
             image: rocstreaming/toolchain-arm-linux-gnueabihf:gcc-14.2
-
-          - script: linux-arm/arm-linux-gnueabihf-gcc-10.3
-            image: rocstreaming/toolchain-arm-linux-gnueabihf:gcc-10.3
-
-          - script: linux-arm/arm-linux-gnueabihf-gcc-4.9
-            image: rocstreaming/toolchain-arm-linux-gnueabihf:gcc-4.9
-
-          - script: linux-arm/arm-bcm2708-linux-gnueabihf-gcc-4.9
-            image: rocstreaming/toolchain-arm-bcm2708-linux-gnueabihf:gcc-4.9
 
     name: ${{ matrix.script }}
     steps:
@@ -142,6 +168,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - script: linux-mips/openwrt-linux-musl-25.12
+            image: rocstreaming/toolchain-mips-openwrt-linux-atheros:25.12
+
           - script: linux-mips/openwrt-linux-musl-24.10
             image: rocstreaming/toolchain-mips-openwrt-linux-atheros:24.10
 
