@@ -227,15 +227,15 @@ Raspberry Pi (64-bit)
 
     # build libraries and tools
     $ docker run -t --rm -u "${UID}" -v "${PWD}:${PWD}" -w "${PWD}" \
-        rocstreaming/toolchain-aarch64-linux-gnu:gcc-7.4 \
+        rocstreaming/toolchain-aarch64-linux-gnu:gcc-14.2 \
           scons -Q \
-            --host=aarch64-linux-gnu \
+            --host=aarch64-none-linux-gnu \
             --build-3rdparty=all \
             --disable-pulseaudio
 
     # install Roc binaries
-    $ scp ./bin/aarch64-linux-gnu/roc-{recv,send,copy} <address>:/usr/bin
-    $ scp ./bin/aarch64-linux-gnu/libroc.so.*.* <address>:/usr/lib
+    $ scp ./bin/aarch64-none-linux-gnu/roc-{recv,send,copy} <address>:/usr/bin
+    $ scp ./bin/aarch64-none-linux-gnu/libroc.so.*.* <address>:/usr/lib
 
     # install Roc dependencies
     $ ssh <address> apt-get install libasound2 libpulse0 libltdl7 libatomic1
@@ -255,15 +255,15 @@ Raspberry Pi 2 and later (32-bit)
 
     # build libraries and tools
     $ docker run -t --rm -u "${UID}" -v "${PWD}:${PWD}" -w "${PWD}" \
-        rocstreaming/toolchain-arm-linux-gnueabihf:gcc-4.9 \
+        rocstreaming/toolchain-arm-linux-gnueabihf:gcc-14.2 \
           scons -Q \
-            --host=arm-linux-gnueabihf \
+            --host=arm-none-linux-gnueabihf \
             --build-3rdparty=all \
             --disable-pulseaudio
 
     # install Roc binaries
-    $ scp ./bin/arm-linux-gnueabihf/roc-{recv,send,copy} <address>:/usr/bin
-    $ scp ./bin/arm-linux-gnueabihf/libroc.so.*.* <address>:/usr/lib
+    $ scp ./bin/arm-none-linux-gnueabihf/roc-{recv,send,copy} <address>:/usr/bin
+    $ scp ./bin/arm-none-linux-gnueabihf/libroc.so.*.* <address>:/usr/lib
 
     # install Roc dependencies
     $ ssh <address> apt-get install libasound2 libpulse0 libltdl7 libatomic1
@@ -273,7 +273,7 @@ Raspberry Pi 1 and Zero (32-bit)
 
 .. note::
 
-   `toolchain image <https://hub.docker.com/r/rocstreaming/toolchain-arm-bcm2708-linux-gnueabihf>`__
+   These boards use ARMv6 CPU, which is not supported by the Arm GNU Toolchain. See :ref:`armv6-linux-gnueabihf` for details.
 
 .. code::
 
@@ -281,12 +281,17 @@ Raspberry Pi 1 and Zero (32-bit)
     $ git clone https://github.com/roc-streaming/roc-toolkit.git
     $ cd roc-toolkit
 
+    # install toolchain (on Debian or Ubuntu)
+    $ apt-get install gcc-arm-linux-gnueabihf g++-arm-linux-gnueabihf
+
     # build libraries and tools
-    $ docker run -t --rm -u "${UID}" -v "${PWD}:${PWD}" -w "${PWD}" \
-        rocstreaming/toolchain-arm-bcm2708-linux-gnueabihf:gcc-4.9 \
-          scons -Q \
-            --host=arm-linux-gnueabihf \
-            --build-3rdparty=all
+    $ scons -Q \
+        --host=arm-linux-gnueabihf \
+        --build-3rdparty=all \
+        --disable-pulseaudio \
+        --disable-openssl \
+        CFLAGS="-march=armv6 -mfpu=vfp -mfloat-abi=hard" \
+        CXXFLAGS="-march=armv6 -mfpu=vfp -mfloat-abi=hard"
 
     # install Roc binaries
     $ scp ./bin/arm-linux-gnueabihf/roc-{recv,send,copy} <address>:/usr/bin
@@ -310,7 +315,7 @@ OpenWrt (MIPS32 24Kc, Artheos, musl)
 
     # build libraries and tools
     $ docker run -t --rm -u "${UID}" -v "${PWD}:${PWD}" -w "${PWD}" \
-        rocstreaming/toolchain-mips-openwrt-linux-atheros:17.01 \
+        rocstreaming/toolchain-mips-openwrt-linux-atheros:25.12 \
           scons -Q \
             --host=mips-openwrt-linux-musl \
             --build-3rdparty=all \
@@ -321,38 +326,6 @@ OpenWrt (MIPS32 24Kc, Artheos, musl)
     # install Roc binaries
     $ scp ./bin/mips-openwrt-linux-musl/roc-{recv,send,copy} <address>:/usr/bin
     $ scp ./bin/mips-openwrt-linux-musl/libroc.so.*.* <address>:/usr/lib
-
-    # install Roc dependencies
-    $ ssh <address> opkg install libstdcpp librt libatomic alsa-lib
-
-OpenWrt (MIPS32 24Kc, Artheos, uClibc)
---------------------------------------
-
-.. note::
-
-   `toolchain image <https://hub.docker.com/r/rocstreaming/toolchain-mips-openwrt-linux-atheros>`__
-
-.. code::
-
-    # clone repo
-    $ git clone https://github.com/roc-streaming/roc-toolkit.git
-    $ cd roc-toolkit
-
-    # build libraries and tools
-    $ docker run -t --rm -u "${UID}" -v "${PWD}:${PWD}" -w "${PWD}" \
-        rocstreaming/toolchain-mips-openwrt-linux-atheros:12.09 \
-          scons -Q \
-            --host=mips-openwrt-linux-uclibc \
-            --build-3rdparty=all \
-            --disable-libunwind \
-            --disable-pulseaudio \
-            --disable-sox \
-            --disable-sndfile \
-            --disable-openssl
-
-    # install Roc binaries
-    $ scp ./bin/mips-openwrt-linux-uclibc/roc-{recv,send,copy} <address>:/usr/bin
-    $ scp ./bin/mips-openwrt-linux-uclibc/libroc.so.*.* <address>:/usr/lib
 
     # install Roc dependencies
     $ ssh <address> opkg install libstdcpp librt libatomic alsa-lib
