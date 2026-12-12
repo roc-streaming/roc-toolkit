@@ -10,7 +10,7 @@ Overview
 
 GitHub Actions are configured to build ``master``, ``develop``, and ``feature/*`` branches, release tags, and pull requests. The build also runs weekly and can be started manually on any branch.
 
-GitHub Actions build Roc for Linux, macOS, and Android. Linux worker uses Docker to run builds on several Linux distros. Linux worker also uses QEMU to run cross-compiled tests, and Android emulator to run Android tests.
+GitHub Actions build Roc for Linux, macOS, and Android. Linux workers run on x86_64 and arm64 hosts, and use Docker to run builds on several Linux distros. x86_64 worker also uses QEMU to run cross-compiled tests for ARMv7, arm64 worker runs tests natively, and Android emulator is used to run Android tests.
 
 Docker images for continuous integration and cross-compilation are built using GitHub actions and pushed to Docker Hub. They are based on official upstream images, adding pre-installed packages required for our build. Dockerfiles for images are hosted in a separate GitHub repository.
 
@@ -28,35 +28,40 @@ The following Docker images are used on our CI builds.
 Linux native
 ------------
 
-=================================== ===================== ============= ====================================
-Image                               Base image            Architecture  Compilers
-=================================== ===================== ============= ====================================
-rocstreaming/env-ubuntu:26.04       ubuntu:26.04          x86_64        gcc-15, clang-21
-rocstreaming/env-ubuntu:24.04       ubuntu:24.04          x86_64        gcc-13, clang-19, clang-16, clang-14
-rocstreaming/env-ubuntu:22.04       ubuntu:22.04          x86_64        gcc-11, clang-14
-rocstreaming/env-ubuntu:20.04       ubuntu:20.04          x86_64        gcc-9, clang-10
-rocstreaming/env-ubuntu:18.04       ubuntu:18.04          x86_64        gcc-7, clang-6
-rocstreaming/env-ubuntu:16.04       ubuntu:16.04          x86_64        gcc-5, gcc-4.8, clang-3.8, clang-3.5
-rocstreaming/env-ubuntu:latest      ubuntu:26.04          x86_64        distro default
-rocstreaming/env-ubuntu:nolibs      ubuntu:latest         x86_64        distro default
-rocstreaming/env-debian             debian:stable         x86_64        distro default
-rocstreaming/env-fedora             fedora:latest         x86_64        distro default
-rocstreaming/env-opensuse           opensuse/leap:latest  x86_64        distro default
-rocstreaming/env-archlinux          archlinux/base:latest x86_64        distro default
-rocstreaming/env-alpine             alpine:latest         x86_64        distro default
-=================================== ===================== ============= ====================================
+=================================== ===================== ============== ====================================
+Image                               Base image            Architecture   Compilers
+=================================== ===================== ============== ====================================
+rocstreaming/env-ubuntu:26.04       ubuntu:26.04          x86_64, arm64  gcc-15, clang-21
+rocstreaming/env-ubuntu:24.04       ubuntu:24.04          x86_64, arm64  gcc-13, clang-19, clang-16, clang-14
+rocstreaming/env-ubuntu:22.04       ubuntu:22.04          x86_64         gcc-11, clang-14
+rocstreaming/env-ubuntu:20.04       ubuntu:20.04          x86_64         gcc-9, clang-10
+rocstreaming/env-ubuntu:18.04       ubuntu:18.04          x86_64         gcc-7, clang-6
+rocstreaming/env-ubuntu:16.04       ubuntu:16.04          x86_64         gcc-5, gcc-4.8, clang-3.8, clang-3.5
+rocstreaming/env-ubuntu:latest      ubuntu:26.04          x86_64, arm64  distro default
+rocstreaming/env-ubuntu:nolibs      ubuntu:latest         x86_64         distro default
+rocstreaming/env-debian:trixie      debian:trixie         x86_64, arm64  distro default
+rocstreaming/env-debian:bookworm    debian:bookworm       x86_64, arm64  distro default
+rocstreaming/env-debian:latest      debian:trixie         x86_64, arm64  distro default
+rocstreaming/env-fedora             fedora:latest         x86_64         distro default
+rocstreaming/env-opensuse           opensuse/leap:latest  x86_64         distro default
+rocstreaming/env-archlinux          archlinux:latest      x86_64         distro default
+rocstreaming/env-alpine             alpine:latest         x86_64         distro default
+=================================== ===================== ============== ====================================
+
+Images with multiple architectures are published as multi-arch images, and Docker pulls the variant matching the host. Both x86_64 and arm64 CI workers use the same image tags. Images that exist only for x86_64 (e.g. all toolchain images) are published as x86_64 images only.
 
 Linux toolchains
 ----------------
 
-=================================================== ============= ====== ===========================
-Image                                               Architecture  Libc   Compilers
-=================================================== ============= ====== ===========================
-rocstreaming/toolchain-aarch64-linux-gnu            armv8-a       glibc  gcc-14.2, gcc-10.3, gcc-7.4
-rocstreaming/toolchain-arm-linux-gnueabihf          armv7-a       glibc  gcc-14.2, gcc-10.3, gcc-4.9
-rocstreaming/toolchain-arm-bcm2708-linux-gnueabihf  armv6         glibc  gcc-4.9
-rocstreaming/toolchain-mips-openwrt-linux-atheros   mips32 24Kc   musl   gcc-13.3, gcc-5.4
-=================================================== ============= ====== ===========================
+================================================== ============= ====== ===========================
+Image                                              Architecture  Libc   Compilers
+================================================== ============= ====== ===========================
+rocstreaming/toolchain-aarch64-linux-gnu           armv8-a       glibc  gcc-14.2
+rocstreaming/toolchain-arm-linux-gnueabihf         armv7-a       glibc  gcc-14.2
+rocstreaming/toolchain-mips-openwrt-linux-atheros  mips32 24Kc   musl   gcc-14.3, gcc-13.3, gcc-5.4
+================================================== ============= ====== ===========================
+
+Toolchain images contain x86_64 compiler binaries and are available only for x86_64 hosts.
 
 Android toolchains
 ------------------
@@ -74,23 +79,23 @@ Full Android environment
 =============================== ===============================
 Image                           JDK
 =============================== ===============================
-rocstreaming/env-android:jdk15  openjdk:15.0.2-jdk-slim-buster
-rocstreaming/env-android:jdk11  openjdk:11.0.7-jdk-slim-buster
-rocstreaming/env-android:jdk8   openjdk:8u252-jdk-slim-buster
+rocstreaming/env-android:jdk21  eclipse-temurin:21-jdk-jammy
+rocstreaming/env-android:jdk17  eclipse-temurin:17-jdk-jammy
+rocstreaming/env-android:latest eclipse-temurin:21-jdk-jammy
 =============================== ===============================
 
 How Docker images are built
 ===========================
 
-`Docker images <https://github.com/roc-streaming/dockerfiles>`_ are built using `GitHub actions <https://github.com/roc-streaming/dockerfiles/blob/main/.github/workflows/build.yml>`_ and then pushed to Docker Hub.
+`Docker images <https://github.com/roc-streaming/dockerfiles>`_ are built using `GitHub actions <https://github.com/roc-streaming/dockerfiles/blob/main/.github/workflows/build.yml>`_ and then pushed to Docker Hub. See :doc:`/development/maintainer_notes` for details on CI workflow and building images locally.
 
-Each image directory contains one or several dockerfiles and ``images.csv`` file in the following format:
+Linux images are built by the CI workflow itself, according to the matrix in ``build.yml``. Each image directory also contains one or several dockerfiles and ``images.csv`` file, which is used by ``make.py`` script to build images locally, and to build Windows images on CI. It has the following format:
 
 .. code::
 
-    DOCKERFILE;ARGS (comma-separated list);TAG
+    DOCKERFILE;ARGS (comma-separated list);TAG[;OS]
 
-This file defines what tags to build, path to dockerfile and build arguments for each tag. Build arguments are passed as ARGs to ``docker build``.
+This file defines what tags to build, path to dockerfile and build arguments for each tag. Build arguments are passed as ARGs to ``docker build``. The optional last column defines host OS for the tag (``linux`` or ``windows``, default is ``linux``); tags for other OS are skipped.
 
 If the value in the first column is left empty, it defaults to ``Dockerfile`` is in the same directory as ``images.csv``. If the value in the last column is omitted, it defaults to the name of the directory which contains Dockerfile, e.g. if Dockerfile path is ``24.04/Dockerfile``, then tag defaults to ``24.04``.
 
@@ -99,11 +104,11 @@ Example:
 .. code::
 
     DOCKERFILE;ARGS (comma-separated list);TAG
-    Dockerfile;MAJOR=4.9,MINOR=4,DATE=2017.01;gcc-4.9
-    Dockerfile;MAJOR=7.4,MINOR=1,DATE=2019.02;gcc-7.4
-    Dockerfile;MAJOR=7.4,MINOR=1,DATE=2019.02;latest
+    24.10/Dockerfile;OPENWRT=24.10.0,GCC=13.3.0;24.10
+    25.12/Dockerfile;OPENWRT=25.12.6,GCC=14.3.0;25.12
+    25.12/Dockerfile;OPENWRT=25.12.6,GCC=14.3.0;latest
 
-This file defines three tags: ``gcc-4.9``, ``gcc-7.4``, and ``latest``. Each tag uses the same ``Dockerfile`` and different arguments ``MAJOR``, ``MINOR``, and ``DATE``.
+This file defines three tags: ``24.10``, ``25.12``, and ``latest``. Tags ``25.12`` and ``latest`` use the same ``25.12/Dockerfile`` and the same arguments ``OPENWRT`` and ``GCC``.
 
 You can build an image(s) locally using:
 
@@ -148,7 +153,7 @@ You can find specific commands to run in ``build.yml`` file. Look for images tha
 .. code::
 
    $ scripts/ci_checks/docker.sh rocstreaming/env-fedora \
-       scripts/ci_checks/linux-x86_64/fedora.sh
+       scripts/ci_checks/linux-native/fedora.sh
 
 Under the hood, this command will run scons in docker:
 
@@ -174,12 +179,14 @@ There are CI steps that do cross-compilation and then run tests in QEMU (in user
 
 These steps are also fully dockerized and you can run them locally. They use docker images that have both cross-compilation toolchain and QEMU pre-installed.
 
-You can find specific commands to run in ``build.yml`` file. Look for images that are named ``rocstreaming/toolchain-*``. For example, this command will run ARM64 build:
+You can find specific commands to run in ``build.yml`` file. Look for images that are named ``rocstreaming/toolchain-*``. For example, this command will run ARMv7 build:
 
 .. code::
 
-   $ scripts/ci_checks/docker.sh rocstreaming/toolchain-aarch64-linux-gnu:gcc-7.4 \
-       scripts/ci_checks/linux-arm/aarch64-linux-gnu-gcc-7.4.sh
+   $ scripts/ci_checks/docker.sh rocstreaming/toolchain-arm-linux-gnueabihf:gcc-14.2 \
+       scripts/ci_checks/linux-arm/arm-linux-gnueabihf-gcc-14.2.sh
+
+Note that ARM64 cross-compilation step only checks that the build succeeds. ARM64 tests are run natively on ARM64 worker, as part of Linux native tests (see above).
 
 For more details, see :ref:`qemu`.
 

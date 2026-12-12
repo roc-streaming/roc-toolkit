@@ -31,39 +31,24 @@ If necessary, you can override build tool names and options by setting variables
 
 See :doc:`/building/scons_options` page for the full list of options and variables.
 
-.. _arm_com_linaro_org:
+.. _arm_gnu_toolchain:
 
-Arm.com and Linaro.org
-======================
+Arm GNU Toolchain
+=================
 
-Arm Developer Hub, and earlier Linaro project, provide several pre-built toolchains for different ARM architectures and GCC versions:
+Arm Developer Hub provides pre-built GCC toolchains for different ARM architectures:
 
-* Current arm.com toolchains:
+* `arm.com - Arm GNU Toolchain <https://developer.arm.com/Tools%20and%20Software/GNU%20Toolchain>`_
+* `arm.com - Arm GNU Toolchain Downloads <https://developer.arm.com/downloads/-/arm-gnu-toolchain-downloads>`_
 
-  * `arm.com - Arm GNU Toolchain <https://developer.arm.com/Tools%20and%20Software/GNU%20Toolchain>`_
-  * `arm.com - Arm GNU Toolchain Downloads <https://developer.arm.com/downloads/-/arm-gnu-toolchain-downloads>`_
-
-  This is the newest GCC toolchain by ARM, suitable for all profiles (A-Profile, R-Profile, M-Profile).
-
-* Legacy arm.com toolchains:
-
-  * `arm.com - GNU-A Downloads <https://developer.arm.com/downloads/-/gnu-a>`_
-  * `arm.com - GNU Arm Embedded Toolchain Downloads <https://developer.arm.com/downloads/-/gnu-rm>`_
-
-  This is the discontinued GCC toolchains by ARM. There are two separate toolchains, one for A-Profile ("high-performance") and another for R-Profile/M-Profile ("embedded").
-
-* Legacy linaro.org toolchains:
-
-  * `linaro.org - Builds & Downloads <https://www.linaro.org/downloads/>`_
-
-  This is the legacy toolchains by Linaro project, which were commonly used before arm.com toolchains appeared.
+This is a GCC toolchain suitable for all profiles (A-Profile, R-Profile, M-Profile). Download page lets you pick the combination of host (e.g. x86_64 Linux) and target (e.g. AArch64 GNU/Linux or AArch32 GNU/Linux hard float) matching your case. Archives and checksums are also available from the `gitlab.arm.com package registry <https://gitlab.arm.com/tooling/gnu-toolchains-for-arm/-/packages>`_, which is used by our Docker images.
 
 .. _aarch64-linux-gnu:
 
-Arm.com / Linaro ARMv8-A 64-bit toolchain
-=========================================
+Arm ARMv8-A 64-bit toolchain
+============================
 
-Arm Developer Hub and Linaro project :ref:`provide <arm_com_linaro_org>` ``aarch64-linux-gnu`` / ``aarch64-none-linux-gnu`` toolchains. It is a 64-bit ARMv8-A little-endian toolchain that can be used with 64-bit ARMv8/ARMv9 boards, including 64-bit Raspberry Pi and Orange Pi models. It *can't* be used with ARMv6, ARMv7, and 32-bit ARMv8 boards, or 64-bit ARMv8/ARMv9 boards running 32-bit kernel.
+Arm Developer Hub :ref:`provides <arm_gnu_toolchain>` ``aarch64-none-linux-gnu`` toolchain. It is a 64-bit ARMv8-A little-endian toolchain that can be used with 64-bit ARMv8/ARMv9 boards, including 64-bit Raspberry Pi and Orange Pi models. It *can't* be used with ARMv6, ARMv7, and 32-bit ARMv8 boards, or 64-bit ARMv8/ARMv9 boards running 32-bit kernel.
 
 Here is how you can build Roc with this toolchain using `rocstreaming/toolchain-aarch64-linux-gnu <https://hub.docker.com/r/rocstreaming/toolchain-aarch64-linux-gnu/>`_ Docker image:
 
@@ -71,18 +56,18 @@ Here is how you can build Roc with this toolchain using `rocstreaming/toolchain-
 
     $ cd /path/to/roc
     $ docker run -t --rm -u "${UID}" -v "${PWD}:${PWD}" -w "${PWD}" \
-        rocstreaming/toolchain-aarch64-linux-gnu:gcc-7.4 \
+        rocstreaming/toolchain-aarch64-linux-gnu:gcc-14.2 \
           scons \
-            --host=aarch64-linux-gnu \
+            --host=aarch64-none-linux-gnu \
             --build-3rdparty=all
 
 Available toolchain versions, distributed as separate docker tags:
 
-* ``gcc-14.2`` -- from arm.com (newest "Arm GNU Toolchain" for all profiles)
-* ``gcc-10.3`` -- from arm.com (legacy "Arm GNU-A Toolchain" for A-Profile)
-* ``gcc-7.4`` -- from linaro.org
+* ``gcc-14.2`` -- Arm GNU Toolchain 14.2.rel1
 
-Alternatively, you can install the toolchain manually. For example, for Linaro toolchain:
+The image contains x86_64 binaries and is available only for x86_64 hosts. See :doc:`/development/continuous_integration` for details.
+
+Alternatively, you can install the toolchain manually:
 
 .. code::
 
@@ -94,23 +79,26 @@ Alternatively, you can install the toolchain manually. For example, for Linaro t
     $ apt-get install g++ scons ragel gengetopt
 
     # for 3rd-parties
-    $ apt-get install libtool autoconf automake make cmake
+    $ apt-get install libtool intltool autoconf automake make cmake meson ninja-build
 
-    # download toolchain
-    $ wget http://releases.linaro.org/components/toolchain/binaries/7.4-2019.02/aarch64-linux-gnu/gcc-linaro-7.4.1-2019.02-x86_64_aarch64-linux-gnu.tar.xz
-    $ tar -C "${TOOLCHAIN_DIR}" -Jf gcc-linaro-7.4.1-2019.02-x86_64_aarch64-linux-gnu.tar.xz
-    $ export PATH="${TOOLCHAIN_DIR}/gcc-linaro-7.4.1-2019.02-x86_64_aarch64-linux-gnu/bin:${PATH}"
+    # download toolchain (x86_64 Linux hosted, AArch64 GNU/Linux target)
+    # (on aarch64 host, use "aarch64-aarch64-none-linux-gnu" archive instead, or build natively)
+    $ mkdir -p "${TOOLCHAIN_DIR}"
+    $ cd "${TOOLCHAIN_DIR}"
+    $ wget https://gitlab.arm.com/api/v4/projects/tooling%2Fgnu-toolchains-for-arm/packages/generic/gnu-toolchain/14.2.rel1/arm-gnu-toolchain-14.2.rel1-x86_64-aarch64-none-linux-gnu.tar.xz
+    $ tar -xJf arm-gnu-toolchain-14.2.rel1-x86_64-aarch64-none-linux-gnu.tar.xz
+    $ export PATH="${TOOLCHAIN_DIR}/arm-gnu-toolchain-14.2.rel1-x86_64-aarch64-none-linux-gnu/bin:${PATH}"
 
     # build Roc
     $ cd "${ROC_DIR}"
-    $ scons --host=aarch64-linux-gnu --build-3rdparty=all
+    $ scons --host=aarch64-none-linux-gnu --build-3rdparty=all
 
 .. _arm-linux-gnueabihf:
 
-Arm.com / Linaro ARMv7-A 32-bit toolchain
-=========================================
+Arm ARMv7-A 32-bit toolchain
+============================
 
-Arm Developer Hub and Linaro project :ref:`provide <arm_com_linaro_org>`  ``arm-linux-gnueabihf`` / ``arm-none-linux-gnueabihf`` toolchains. It is a 32-bit ARMv7-A hard-float little-endian toolchain that can be used with ARMv7 boards, including 32-bit Raspberry Pi and Orange Pi models. It also can be used with 32-bit and 64-bit ARMv8 boards running 32-bit kernels. It *can't* be used with ARMv6 boards, e.g. Raspberry Pi 1 or Raspberry Pi Zero.
+Arm Developer Hub :ref:`provides <arm_gnu_toolchain>` ``arm-none-linux-gnueabihf`` toolchain. It is a 32-bit ARMv7-A hard-float little-endian toolchain that can be used with ARMv7 boards, including 32-bit Raspberry Pi and Orange Pi models. It also can be used with 32-bit and 64-bit ARMv8 boards running 32-bit kernels. It *can't* be used with ARMv6 boards, e.g. Raspberry Pi 1 or Raspberry Pi Zero (see :ref:`below <armv6-linux-gnueabihf>`).
 
 Here is how you can build Roc with this toolchain using `rocstreaming/toolchain-arm-linux-gnueabihf <https://hub.docker.com/r/rocstreaming/toolchain-arm-linux-gnueabihf/>`_ Docker image:
 
@@ -118,19 +106,18 @@ Here is how you can build Roc with this toolchain using `rocstreaming/toolchain-
 
     $ cd /path/to/roc
     $ docker run -t --rm -u "${UID}" -v "${PWD}:${PWD}" -w "${PWD}" \
-        rocstreaming/toolchain-arm-linux-gnueabihf:gcc-4.9 \
+        rocstreaming/toolchain-arm-linux-gnueabihf:gcc-14.2 \
           scons \
-            --host=arm-linux-gnueabihf \
+            --host=arm-none-linux-gnueabihf \
             --build-3rdparty=all
 
 Available toolchain versions, distributed as separate docker tags:
 
-* ``gcc-14.2`` -- from arm.com (newest "Arm GNU Toolchain" for all profiles)
-* ``gcc-10.3`` -- from arm.com (legacy "Arm GNU-A Toolchain" for A-Profile)
-* ``gcc-7.4`` -- from linaro.org
-* ``gcc-4.9`` -- from linaro.org
+* ``gcc-14.2`` -- Arm GNU Toolchain 14.2.rel1
 
-Alternatively, you can install the toolchain manually. For example, for Linaro toolchain:
+The image contains x86_64 binaries and is available only for x86_64 hosts. See :doc:`/development/continuous_integration` for details.
+
+Alternatively, you can install the toolchain manually:
 
 .. code::
 
@@ -142,68 +129,56 @@ Alternatively, you can install the toolchain manually. For example, for Linaro t
     $ apt-get install g++ scons ragel gengetopt
 
     # for 3rd-parties
-    $ apt-get install libtool autoconf automake make cmake
+    $ apt-get install libtool intltool autoconf automake make cmake meson ninja-build
 
-    # download toolchain
-    $ wget http://releases.linaro.org/components/toolchain/binaries/4.9-2016.02/arm-linux-gnueabihf/gcc-linaro-4.9-2016.02-x86_64_arm-linux-gnueabihf.tar.xz
-    $ tar -C "${TOOLCHAIN_DIR}" -Jf gcc-linaro-4.9-2016.02-x86_64_arm-linux-gnueabihf.tar.xz
-    $ export PATH="${TOOLCHAIN_DIR}/gcc-linaro-4.9-2016.02-x86_64_arm-linux-gnueabihf/bin:${PATH}"
+    # download toolchain (x86_64 Linux hosted, AArch32 GNU/Linux hard float target)
+    # (on aarch64 host, use "aarch64-arm-none-linux-gnueabihf" archive instead)
+    $ mkdir -p "${TOOLCHAIN_DIR}"
+    $ cd "${TOOLCHAIN_DIR}"
+    $ wget https://gitlab.arm.com/api/v4/projects/tooling%2Fgnu-toolchains-for-arm/packages/generic/gnu-toolchain/14.2.rel1/arm-gnu-toolchain-14.2.rel1-x86_64-arm-none-linux-gnueabihf.tar.xz
+    $ tar -xJf arm-gnu-toolchain-14.2.rel1-x86_64-arm-none-linux-gnueabihf.tar.xz
+    $ export PATH="${TOOLCHAIN_DIR}/arm-gnu-toolchain-14.2.rel1-x86_64-arm-none-linux-gnueabihf/bin:${PATH}"
 
     # build Roc
     $ cd "${ROC_DIR}"
-    $ scons --host=arm-linux-gnueabihf --build-3rdparty=all
+    $ scons --host=arm-none-linux-gnueabihf --build-3rdparty=all --disable-pulseaudio --disable-openssl
 
-.. _arm-bcm2708-linux-gnueabihf:
+    # copy binaries to the target device
+    $ scp bin/arm-none-linux-gnueabihf/* <user>@<address>:<directory>
 
-Raspberry Pi ARMv6 BCM-2708 toolchain
-=====================================
+.. _armv6-linux-gnueabihf:
 
-The official Raspberry Pi `tools <https://github.com/raspberrypi/tools>`_ repository contains several arm-bcm2708 prebuilt toolchains. BCM-2708 is a chip family which includes BCM-2835, BCM-2836, and BCM-2837 chips used in various cheaper Raspberry Pi models (see `RPi Hardware <https://elinux.org/RPi_Hardware>`_).
+Raspberry Pi ARMv6 toolchain
+============================
 
-The ``arm-bcm2708-linux-gnueabihf`` is a 32-bit ARMv6 hard-float toolchain. It can be used with ARMv6 BCM-2708 boards, including Raspberry Pi 1 and Raspberry Pi Zero. It also can be used with ARMv7 and 32-bit ARMv8 boards, including more recent Raspberry Pi models, since they are backwards-compatible, but but can't employ instructions specific for these architectures.
+ARMv6 boards, including Raspberry Pi 1 and Raspberry Pi Zero (but not Raspberry Pi Zero 2), require a toolchain that generates ARMv6 hard-float code. The Arm GNU Toolchain above targets ARMv7 and can't be used with them.
 
-Here is how you can build Roc with this toolchain using `rocstreaming/toolchain-arm-bcm2708-linux-gnueabihf <https://hub.docker.com/r/rocstreaming/toolchain-arm-bcm2708-linux-gnueabihf/>`_ Docker image:
+The official Raspberry Pi `tools <https://github.com/raspberrypi/tools>`_ repository with prebuilt arm-bcm2708 toolchains is deprecated. It recommends to use cross-compilation toolchains provided by Linux distributions instead, e.g. ``gcc-arm-linux-gnueabihf`` on Debian and Ubuntu. For Raspberry Pi Zero and Raspberry Pi 1, it also recommends to pass ARMv6 flags to the compiler (``-march=armv6 -mfpu=vfp -mfloat-abi=hard``), which match the defaults of the old Raspberry Pi toolchains.
 
-.. code::
-
-    $ cd /path/to/roc
-    $ docker run -t --rm -u "${UID}" -v "${PWD}:${PWD}" -w "${PWD}" \
-        rocstreaming/toolchain-arm-bcm2708-linux-gnueabi:gcc-4.9 \
-          scons \
-            --host=arm-linux-gnueabihf \
-            --build-3rdparty=all
-
-Available toolchain versions, distributed as separate docker tags:
-
-* ``gcc-4.9`` -- uses ``arm-bcm2708/arm-rpi-4.9.3-linux-gnueabihf``
-* ``gcc-4.7`` -- uses ``arm-bcm2708/arm-bcm2708hardfp-linux-gnueabi``
-
-Alternatively, you can install the toolchain manually:
+Here is how you can build Roc for ARMv6 on Debian or Ubuntu, using distro toolchain (see also :ref:`debian_ubuntu_toolchains` below):
 
 .. code::
 
     # setup directories
-    $ RPI_TOOLS_DIR=/path/to/toolchain
     $ ROC_DIR=/path/to/roc
 
     # for Roc
     $ apt-get install g++ scons ragel gengetopt
 
     # for 3rd-parties
-    $ apt-get install libtool intltool autoconf automake make cmake
-
-    # for toolchain
-    $ dpkg --add-architecture i386
-    $ apt-get update
-    $ apt-get install -y libstdc++6:i386 libgcc1:i386 zlib1g:i386
+    $ apt-get install libtool intltool autoconf automake make cmake meson ninja-build
 
     # install toolchain
-    $ git clone https://github.com/raspberrypi/tools.git "${RPI_TOOLS_DIR}"
-    $ export PATH="${RPI_TOOLS_DIR}/arm-bcm2708/arm-rpi-4.9.3-linux-gnueabihf/bin:${PATH}"
+    $ apt-get install gcc-arm-linux-gnueabihf g++-arm-linux-gnueabihf
 
     # build Roc
     $ cd "${ROC_DIR}"
-    $ scons --host=arm-linux-gnueabihf --build-3rdparty=all
+    $ scons --host=arm-linux-gnueabihf --build-3rdparty=all \
+        --disable-pulseaudio --disable-openssl \
+        CFLAGS="-march=armv6 -mfpu=vfp -mfloat-abi=hard" \
+        CXXFLAGS="-march=armv6 -mfpu=vfp -mfloat-abi=hard"
+
+Note that distro toolchains are usually configured for ARMv7 and use ARMv7 libc and libstdc++ runtime, which may not work on ARMv6 CPU. If you see illegal instruction errors on the device, use a toolchain that is built for ARMv6 (e.g. built with `crosstool-ng <http://crosstool-ng.github.io/>`_) or build Roc natively on the device.
 
 .. _mips-openwrt-linux-atheros:
 
@@ -216,7 +191,7 @@ Here is how you can build Roc with prebuilt Artheos OpenWrt toolchains using `ro
 
     $ cd /path/to/roc
     $ docker run -t --rm -u "${UID}" -v "${PWD}:${PWD}" -w "${PWD}" \
-        rocstreaming/toolchain-mips-openwrt-linux-atheros:17.01 \
+        rocstreaming/toolchain-mips-openwrt-linux-atheros:25.12 \
           scons \
             --host=mips-openwrt-linux-musl \
             --build-3rdparty=all \
@@ -226,9 +201,13 @@ Here is how you can build Roc with prebuilt Artheos OpenWrt toolchains using `ro
 
 Available toolchain versions, distributed as separate docker tags:
 
+* ``25.12`` -- OpenWrt 25.12 / ath79 / musl (`openwrt archive <https://archive.openwrt.org/releases/25.12.6/targets/ath79/generic/>`__)
 * ``24.10`` -- OpenWrt 24.10 / ath79 / musl (`openwrt archive <https://archive.openwrt.org/releases/24.10.0/targets/ath79/generic/>`__)
 * ``17.01`` -- OpenWrt 17.01 / ar71xx / musl (`openwrt archive <https://archive.openwrt.org/releases/17.01.7/targets/ar71xx/generic/>`__)
-* ``12.09`` -- OpenWrt 12.09 / ar71xx / uClibc (`openwrt archive <https://archive.openwrt.org/attitude_adjustment/12.09/ar71xx/generic/>`__)
+
+The image contains x86_64 binaries and is available only for x86_64 hosts.
+
+.. _debian_ubuntu_toolchains:
 
 Debian and Ubuntu toolchains
 ============================
@@ -425,10 +404,10 @@ Running a test on 64-bit ARMv8 CPU using `rocstreaming/toolchain-aarch64-linux-g
 
     $ cd /path/to/roc
     $ docker run -t --rm -u "${UID}" -v "${PWD}:${PWD}" -w "${PWD}" \
-        rocstreaming/toolchain-aarch64-linux-gnu:gcc-7.4 \
-          env LD_LIBRARY_PATH="/opt/sysroot/lib:${PWD}/3rdparty/aarch64-linux-gnu/rpath" \
+        rocstreaming/toolchain-aarch64-linux-gnu:gcc-14.2 \
+          env LD_LIBRARY_PATH="/opt/sysroot/lib:${PWD}/3rdparty/aarch64-none-linux-gnu/rpath" \
             qemu-aarch64 -L /opt/sysroot -cpu cortex-a53 \
-              ./bin/aarch64-linux-gnu/roc-test-core
+              ./bin/aarch64-none-linux-gnu/roc-test-core
 
 Running a test on 32-bit ARMv7 CPU using `rocstreaming/toolchain-arm-linux-gnueabihf <https://hub.docker.com/r/rocstreaming/toolchain-arm-linux-gnueabihf/>`_ Docker image:
 
@@ -436,18 +415,7 @@ Running a test on 32-bit ARMv7 CPU using `rocstreaming/toolchain-arm-linux-gnuea
 
     $ cd /path/to/roc
     $ docker run -t --rm -u "${UID}" -v "${PWD}:${PWD}" -w "${PWD}" \
-        rocstreaming/toolchain-arm-linux-gnueabihf:gcc-4.9 \
-          env LD_LIBRARY_PATH="/opt/sysroot/lib:${PWD}/3rdparty/arm-linux-gnueabihf/rpath" \
+        rocstreaming/toolchain-arm-linux-gnueabihf:gcc-14.2 \
+          env LD_LIBRARY_PATH="/opt/sysroot/lib:${PWD}/3rdparty/arm-none-linux-gnueabihf/rpath" \
             qemu-arm -L /opt/sysroot -cpu cortex-a15 \
-              ./bin/arm-linux-gnueabihf/roc-test-core
-
-Running a test on 32-bit ARMv6 CPU using `rocstreaming/toolchain-arm-bcm2708-linux-gnueabihf <https://hub.docker.com/r/rocstreaming/toolchain-arm-bcm2708-linux-gnueabihf/>`_ Docker image:
-
-.. code::
-
-    $ cd /path/to/roc
-    $ docker run -t --rm -u "${UID}" -v "${PWD}:${PWD}" -w "${PWD}" \
-        rocstreaming/toolchain-arm-bcm2708-linux-gnueabihf:gcc-4.9 \
-          env LD_LIBRARY_PATH="/opt/sysroot/lib:${PWD}/3rdparty/arm-linux-gnueabihf/rpath" \
-            qemu-arm -L /opt/sysroot -cpu arm1176 \
-              ./bin/arm-linux-gnueabihf/roc-test-core
+              ./bin/arm-none-linux-gnueabihf/roc-test-core

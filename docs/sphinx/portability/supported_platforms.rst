@@ -38,14 +38,14 @@ The following specific platform configurations are tested on a regular basis, pa
 Linux distributions:
 
 * Ubuntu (26.04, 24.04, 22.04, 20.04, 18.04, 16.04)
-* Debian (stable)
+* Debian (trixie, bookworm)
 * Fedora (latest)
 * CentOS (latest)
 * openSUSE (Leap)
 * Arch Linux (latest)
 * Alpine Linux (latest)
 * Raspberry Pi OS (latest)
-* OpenWrt (24.10, 17.01)
+* OpenWrt (25.12, 24.10, 17.01)
 
 Android versions:
 

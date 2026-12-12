@@ -28,6 +28,6 @@ Package: roc
 Section: utils
 Architecture: any
 Multi-Arch: same
-Depends: ${shlibs:Depends}, ${misc:Depends}, libroc (= ${binary:Version})
+Depends: ${shlibs:Depends}, ${misc:Depends}, libroc (= ${binary:Version}), libasound2t64 | libasound2 (>= 1.0.16)
 Description: Roc: real-time audio streaming over the network - utilities
   Roc is a network transport, highly specialized for the real-time streaming use case. The user writes the stream to the one end and reads it from another end, and Roc deals with all the complexity of the task of delivering data in time and with no loss. Encoding, decoding, adjusting rates, restoring losses – all these are performed transparently under the hood.
